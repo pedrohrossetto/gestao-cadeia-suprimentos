@@ -1,0 +1,6 @@
+' Diagrama de classes conceitual da v4, versão 2 (Must + Should).
+' Conteúdo em classes-conceitual.iuml. Gerar PNG: plantuml -tpng docs/v4/diagrams/plantuml/*.puml
+@startuml classes-conceitual-2-should
+!$NIVEL = 2
+!include classes-conceitual.iuml
+@enduml

@@ -1,0 +1,6 @@
+' Diagrama de classes dominio da v4, versão 1 (Must).
+' Conteúdo em classes-dominio.iuml. Gerar PNG: plantuml -tpng docs/v4/diagrams/plantuml/*.puml
+@startuml classes-dominio-1-must
+!$NIVEL = 1
+!include classes-dominio.iuml
+@enduml
