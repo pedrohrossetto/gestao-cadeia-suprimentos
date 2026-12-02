@@ -1,0 +1,351 @@
+' Diagrama de classes de domínio da v4: como o sistema funcionará, sem detalhes de implementação.
+' Fonte: docs/v4/requisitos.md (v4.1) e ADR-001 (MVC no backend), ADR-004 (schema por empresa).
+' Padrões:
+' - MVC (ADR-001): Controller = rotas da API; View = esquemas JSON publicados em OpenAPI;
+'   Model = serviços, fábrica, entidades e eventos. O tipo View aparece no retorno dos métodos do controller.
+' - Factory: todo lote nasce em LoteFactory (entrada ou, na versão 3, saída de processo).
+' - Orientação a eventos: o estado do lote só muda por Lote.aplicar(EventoLote); o PublicadorEventos
+'   avisa os assinantes depois da gravação. Ver maquina-estados-lote.puml.
+' Misturas e transformações (camada Could) foram acrescentadas por decisão de projeto; na v4 escrita
+' elas estão no Apêndice D.
+' Arquivo-base: renderizado pelos arquivos classes-dominio-{1,2,3}-*.puml, que definem $NIVEL.
+'
+' Convenções
+' - Associações e dependências lidas da esquerda para a direita (▶).
+' - Cor = categoria do requisito (legenda). Borda grossa = classe nova nesta versão.
+' - Divulgação progressiva: as três versões têm o mesmo layout; ver _estilo.iuml.
+'   Classes Should e Could levam as tags $should e $could; membros de camada superior usam $m().
+' - Isolamento por empresa via schema do banco (ADR-004): as entidades de negócio não referenciam Empresa.
+' - Repositórios SQL (ADR-001) omitidos: cada serviço persiste as entidades que gerencia.
+
+!include _estilo.iuml
+
+title Diagrama de Classes de Domínio — v4 — Versão $NIVEL ($CAMADAS)
+
+' ============================ Controller ============================
+package "Controller (rotas da API)" as PCtrl {
+  class AcessoController <<controller>> $C_ACESSO {
+    +login(email, senha)
+    +logout()
+    +cadastrarEmpresa(dados) : UsuarioView
+    +cadastrarUsuario(dados) : UsuarioView
+    +editarUsuario(id, dados) : UsuarioView
+    +inativarUsuario(id)
+  }
+  class CadastroController <<controller>> $C_CADASTRO {
+    +salvarFornecedor(dados) : FornecedorView
+    +salvarPropriedade(fornecedorId, dados) : FornecedorView
+    +inativar(id)
+    $m(3, $C_CADASTRO, "+historicoCompras(fornecedorId) : LoteView[*]")
+  }
+  class LoteController <<controller>> $C_RASTRO {
+    +registrarEntrada(dados) : LoteView
+    +consultar(id) : LoteView
+    +corrigirMassa(id, massaKg) : LoteView
+    +inativar(id)
+    $m(2, $C_RASTRO, "+armazenar(id, unidadeId) : LoteView")
+    $m(2, $C_RASTRO, "+darBaixa(id, massaKg) : LoteView")
+  }
+  class ArmazenagemController <<controller>> $should $C_RASTRO $novo(2) {
+    +salvarUnidade(dados) : UnidadeView
+    +inativarUnidade(id)
+  }
+  class VendaController <<controller>> $should $C_VENDAS $novo(2) {
+    +salvarComprador(dados)
+    +registrarVenda(dados) : VendaView
+    +consultarVendas(filtro) : VendaView[*]
+  }
+  class DocumentoController <<controller>> $should $C_DOCS $novo(2) {
+    +anexar(entidade, arquivo, tipo) : DocumentoView
+    +consultar(filtro) : DocumentoView[*]
+    +baixar(id)
+  }
+  class ProcessoController <<controller>> $could $C_PROCESSO $novo(3) {
+    +misturar(entradas) : ProcessoView
+    +transformar(entrada, saidas) : ProcessoView
+  }
+}
+
+' ============================ View ============================
+package "View (esquemas JSON / OpenAPI)" as PView {
+  class UsuarioView <<view>> $C_ACESSO
+  class FornecedorView <<view>> $C_CADASTRO
+  class LoteView <<view>> $C_RASTRO {
+    identificacao
+    cultura
+    massaKg
+    saldoDisponivelKg
+    situacao
+    origens
+  }
+  class UnidadeView <<view>> $should $C_RASTRO $novo(2)
+  class VendaView <<view>> $should $C_VENDAS $novo(2)
+  class DocumentoView <<view>> $should $C_DOCS $novo(2)
+  class ProcessoView <<view>> $could $C_PROCESSO $novo(3)
+}
+
+' ============================ Model ============================
+package "Model" as PModel {
+
+  package "Serviços e fábrica" as PServ {
+    class AcessoService <<service>> $C_ACESSO {
+      +autenticar(email, senha) : Usuario
+      +cadastrarEmpresa(dados, administrador)
+      +salvarUsuario(dados)
+      +inativarUsuario(id)
+    }
+    class CadastroService <<service>> $C_CADASTRO {
+      +salvarFornecedor(dados)
+      +salvarPropriedade(fornecedorId, dados)
+      +inativar(id)
+    }
+    class LoteService <<service>> $C_RASTRO {
+      +registrarEntrada(dados) : Lote
+      +corrigirMassa(loteId, massaKg)
+      +inativar(loteId)
+      $m(2, $C_RASTRO, "+armazenar(loteId, unidadeId)")
+      $m(2, $C_RASTRO, "+registrarSaida(loteId, saida : Saida)")
+    }
+    class LoteFactory <<factory>> $C_RASTRO {
+      +criarEntrada(dados, origens) : Lote
+      $m(3, $C_RASTRO, "+criarDeProcesso(processo, cultura, massaKg) : Lote")
+    }
+    class ArmazenagemService <<service>> $should $C_RASTRO $novo(2) {
+      +salvarUnidade(dados)
+      +verificarCapacidade(unidade, lote)
+    }
+    class VendaService <<service>> $should $C_VENDAS $novo(2) {
+      +salvarComprador(dados)
+      +registrarVenda(loteId, compradorId, massaKg, documento) : Venda
+    }
+    class DocumentoService <<service>> $should $C_DOCS $novo(2) {
+      +anexar(entidade, arquivo, tipo, usuario) : Documento
+    }
+    class ProcessoService <<service>> $could $C_PROCESSO $novo(3) {
+      +misturar(entradas) : Lote
+      +transformar(entrada, saidas) : Lote[1..*]
+    }
+  }
+
+  package "Entidades" as PEnt {
+    class Empresa <<entity>> $C_ACESSO {
+      nome
+      cnpj
+    }
+    class Usuario <<entity>> $C_ACESSO {
+      nome
+      email
+      senhaHash
+      perfil : Perfil
+      ativo
+    }
+    enum Perfil $C_ACESSO {
+      ADMINISTRADOR
+      USUARIO
+    }
+    class Fornecedor <<entity>> $C_CADASTRO {
+      nome
+      cpfCnpj
+      contato
+      ativo
+    }
+    class Propriedade <<entity>> $C_CADASTRO {
+      nome
+      municipioUf
+      areaHectares
+      cultura
+      localizacao : ponto | polígono
+      ativo
+    }
+    class Lote <<entity>> $C_RASTRO {
+      identificacao
+      cultura
+      massaKg : inteiro
+      dataEntrada
+      situacao : SituacaoLote
+      /saldoDisponivelKg
+      +aplicar(evento : EventoLote)
+    }
+    class ParametroQualidade $C_RASTRO {
+      nome
+      valor
+      unidade
+    }
+    enum SituacaoLote $C_RASTRO {
+      ATIVO
+      INATIVO
+      $m(2, $C_RASTRO, "BAIXADO")
+      $m(3, $C_RASTRO, "CONSUMIDO")
+    }
+    class UnidadeArmazenagem <<entity>> $should $C_RASTRO $novo(2) {
+      nome
+      tipo : ARMAZEM | SILO | CELULA | TANQUE
+      capacidadeKg
+      culturasAceitas
+      /ocupacaoKg
+      ativo
+    }
+    abstract class Saida <<entity>> $should $C_RASTRO $novo(2) {
+      data
+      massaKg : inteiro
+    }
+    class Baixa <<entity>> $should $C_RASTRO $novo(2)
+    class Venda <<entity>> $should $C_VENDAS $novo(2)
+    class Comprador <<entity>> $should $C_VENDAS $novo(2) {
+      nome
+      cpfCnpj
+      contato
+      ativo
+    }
+    class Documento <<entity>> $should $C_DOCS $novo(2) {
+      tipo
+      arquivo
+      enviadoEm
+      anexadoA : entidade + id
+    }
+    class Consumo <<entity>> $could $C_PROCESSO $novo(3)
+    abstract class Processo <<entity>> $could $C_PROCESSO $novo(3) {
+      data
+    }
+    class Mistura <<entity>> $could $C_PROCESSO $novo(3)
+    class Transformacao <<entity>> $could $C_PROCESSO $novo(3) {
+      rendimento
+    }
+  }
+
+  package "Eventos de lote" as PEvt {
+    class EventoLote <<event>> $C_EVENTOS {
+      loteId
+      tipo : TipoEventoLote
+      massaKg [0..1]
+      ocorridoEm
+      usuarioId
+    }
+    enum TipoEventoLote $C_EVENTOS {
+      LOTE_REGISTRADO
+      MASSA_CORRIGIDA
+      LOTE_INATIVADO
+      $m(2, $C_EVENTOS, "LOTE_ARMAZENADO")
+      $m(2, $C_EVENTOS, "LOTE_RETIRADO_DA_UNIDADE")
+      $m(2, $C_EVENTOS, "VENDA_REGISTRADA")
+      $m(2, $C_EVENTOS, "BAIXA_REGISTRADA")
+      $m(3, $C_EVENTOS, "LOTE_CONSUMIDO")
+      $m(3, $C_EVENTOS, "LOTE_GERADO_POR_PROCESSO")
+    }
+    class PublicadorEventos $C_EVENTOS {
+      +publicar(evento : EventoLote)
+      +assinar(tipo, assinante)
+    }
+    interface AssinanteEvento $C_EVENTOS {
+      +tratar(evento : EventoLote)
+    }
+    class AtualizadorOcupacao $should $C_EVENTOS $novo(2) {
+      +tratar(evento : EventoLote)
+    }
+  }
+}
+
+' ============================ Controller ▶ Service ============================
+AcessoController ..> AcessoService : usa ▶
+CadastroController ..> CadastroService : usa ▶
+LoteController ..> LoteService : usa ▶
+ArmazenagemController ..> ArmazenagemService : usa ▶
+VendaController ..> VendaService : usa ▶
+DocumentoController ..> DocumentoService : usa ▶
+ProcessoController ..> ProcessoService : usa ▶
+
+' Mantém o pacote View ao lado dos controllers, sem desenhar uma dependência por View.
+LoteController -[hidden]- LoteView
+
+' ============================ Service ▶ Model ============================
+AcessoService ..> Empresa : gerencia ▶
+CadastroService ..> Fornecedor : gerencia ▶
+LoteService ..> LoteFactory : cria lote via ▶
+LoteService ..> Lote : aplica evento em ▶
+LoteService ..> PublicadorEventos : publica em ▶
+LoteFactory ..> Lote : <<create>> ▶
+Lote ..> EventoLote : aplica ▶
+EventoLote --> TipoEventoLote
+PublicadorEventos "1" --> "0..*" AssinanteEvento : notifica ▶
+ArmazenagemService ..> UnidadeArmazenagem : gerencia ▶
+VendaService ..> LoteService : registra saída via ▶
+VendaService ..> Venda : cria ▶
+DocumentoService ..> Documento : cria ▶
+AssinanteEvento <|.. AtualizadorOcupacao
+AtualizadorOcupacao ..> UnidadeArmazenagem : recalcula ocupação ▶
+ProcessoService ..> LoteService : registra consumo via ▶
+ProcessoService ..> Processo : cria ▶
+
+' ============================ Entidades ============================
+Empresa "1" *-- "1..*" Usuario : emprega ▶
+Usuario --> Perfil
+Fornecedor "1" *-- "1..*" Propriedade : possui ▶
+Lote "1" *-- "0..*" ParametroQualidade : tem ▶
+Lote --> SituacaoLote
+' Na versão 3, um lote gerado por processo não tem propriedade de origem direta.
+!if ($NIVEL >= 3)
+Lote "0..*" --> "0..*" Propriedade : origens ▶
+!else
+Lote "0..*" --> "1..*" Propriedade : origens ▶
+!endif
+Lote "0..*" --> "0..1" UnidadeArmazenagem : armazenado em ▶
+UnidadeArmazenagem "0..1" *-- "0..*" UnidadeArmazenagem : divide-se em ▶
+Lote "1" *-- "0..*" Saida : saídas ▶
+Saida <|-- Baixa
+Saida <|-- Venda
+Venda "0..*" --> "1" Comprador : destinada a ▶
+Venda "0..1" --> "1..*" Documento : documento fiscal ▶
+Documento "0..*" --> "1" Usuario : enviado por ▶
+Saida <|-- Consumo
+Consumo "1..*" --> "1" Processo : alimenta ▶
+Lote "1..*" -[norank]-> "0..1" Processo : gerado por ▶
+Processo <|-- Mistura
+Processo <|-- Transformacao
+
+' ============================ Legenda e notas (mesmo tamanho nas três versões) ============================
+legend bottom right
+  <b>Categorias</b>
+  |<$C_ACESSO>     | Administração e acesso |
+  |<$C_CADASTRO>   | Cadastro e território |
+  |<$C_RASTRO>     | Rastreabilidade |
+  |<$C_VENDAS>     | Compras e vendas |
+  |<$C_DOCS>       | Documentos |
+  |<$C_PROCESSO>   | Misturas e transformações |
+  |<$C_EVENTOS>    | Eventos (infraestrutura) |
+  Associações e dependências lidas da esquerda para a direita.
+  MVC: pacotes Controller, View e Model.
+  No Model: «service», «factory», «entity» e «event».
+  Borda grossa: classe nova nesta versão.
+  Versão 1 = Must; 2 = + Should; 3 = + Could.
+endlegend
+
+note as FluxoEventos
+  <b>Estado do lote por eventos</b>
+  1. O serviço cria o EventoLote.
+  2. Lote.aplicar(evento) valida as regras e muda
+     situacao e saldo (RN-01, RN-04).
+  3. O serviço grava lote e evento na mesma transação.
+  4. PublicadorEventos avisa os assinantes.
+  Ver maquina-estados-lote.puml.
+end note
+
+note as RegrasDominio
+  <b>Regras no Model</b>
+  RN-02: LoteFactory.criarEntrada exige ao menos uma origem.
+  RN-03: registros vinculados são inativados (ativo = falso).
+  RNF-04: massas em kg inteiros, sem arredondamento.
+  $m(2, "#FAFAFA", "RN-01: Lote.aplicar recusa saída com massa > saldo.")
+  $m(2, "#FAFAFA", "RN-05: ArmazenagemService.verificarCapacidade")
+  $m(2, "#FAFAFA", "       (capacidade e cultura aceita).")
+  $m(2, "#FAFAFA", "RN-06: VendaService exige documento fiscal anexado.")
+  $m(2, "#FAFAFA", "Documento é anexado a exatamente uma entidade")
+  $m(2, "#FAFAFA", "(fornecedor, propriedade, lote ou venda).")
+end note
+
+' ============================ Camadas ocultas nesta versão ============================
+!if ($NIVEL < 2)
+hide $should
+!endif
+!if ($NIVEL < 3)
+hide $could
+!endif

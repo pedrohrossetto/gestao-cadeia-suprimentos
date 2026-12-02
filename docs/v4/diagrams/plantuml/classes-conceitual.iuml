@@ -1,0 +1,142 @@
+' Diagrama de classes conceitual da v4: os conceitos do mini-mundo, sem decisões de software.
+' Fonte: docs/v4/requisitos.md (v4.1). Misturas e transformações (camada Could) foram acrescentadas
+' por decisão de projeto; na v4 escrita elas estão no Apêndice D.
+' Arquivo-base: renderizado pelos arquivos classes-conceitual-{1,2,3}-*.puml, que definem $NIVEL.
+'
+' Convenções
+' - Toda associação é lida da esquerda para a direita: a classe à esquerda é o sujeito do verbo.
+' - Cor = categoria do requisito (legenda). Borda grossa = classe nova nesta versão.
+' - Divulgação progressiva: as três versões têm o mesmo layout; ver _estilo.iuml.
+
+!include _estilo.iuml
+
+title Diagrama de Classes Conceitual — v4 — Versão $NIVEL ($CAMADAS)
+
+' ======================= Must =======================
+class Empresa $C_ACESSO {
+  nome
+  cnpj
+}
+class "Usuário" as Usuario $C_ACESSO {
+  nome
+  email
+  perfil : Administrador | Usuário
+}
+class Fornecedor $C_CADASTRO {
+  nome
+  cpfCnpj
+  contato
+}
+class Propriedade $C_CADASTRO {
+  nome
+  municipioUf
+  areaHectares
+  cultura
+  localizacao
+}
+class Lote $C_RASTRO {
+  identificacao
+  cultura
+  massaKg
+  dataEntrada
+  parametrosQualidade
+  /saldoDisponivelKg
+}
+
+Empresa "1" -- "1..*" Usuario : emprega ▶
+Fornecedor "1" -- "1..*" Propriedade : possui ▶
+Empresa "1" -- "0..*" Lote : registra ▶
+' Na versão 3, um lote gerado por processo não tem propriedade de origem direta (RN-02 vale para lote de entrada).
+!if ($NIVEL >= 3)
+Propriedade "0..*" -- "0..*" Lote : origina ▶
+!else
+Propriedade "1..*" -- "0..*" Lote : origina ▶
+!endif
+
+' ======================= Should (tag $should) =======================
+class "Unidade de\nArmazenagem" as UnidadeArmazenagem $should $C_RASTRO $novo(2) {
+  nome
+  tipo : armazém | silo | célula | tanque
+  capacidadeKg
+  culturasAceitas
+  /ocupacaoKg
+}
+abstract class "Saída" as Saida $should $C_RASTRO $novo(2) {
+  data
+  massaKg
+}
+class Baixa $should $C_RASTRO $novo(2)
+class Venda $should $C_VENDAS $novo(2) {
+  documentoFiscal
+}
+class Comprador $should $C_VENDAS $novo(2) {
+  nome
+  cpfCnpj
+  contato
+}
+class Documento $should $C_DOCS $novo(2) {
+  tipo
+  arquivo
+  dataEnvio
+}
+
+Empresa "1" -- "0..*" UnidadeArmazenagem : mantém ▶
+UnidadeArmazenagem "0..1" *-- "0..*" UnidadeArmazenagem : divide-se em ▶
+Lote "0..*" -- "0..1" UnidadeArmazenagem : armazenado em ▶
+Lote "1" -- "0..*" Saida : sofre ▶
+Saida <|-- Baixa
+Saida <|-- Venda
+Venda "0..*" -- "1" Comprador : destinada a ▶
+Fornecedor "0..1" -- "0..*" Documento : tem anexo ▶
+Propriedade "0..1" -- "0..*" Documento : tem anexo ▶
+Lote "0..1" -- "0..*" Documento : tem anexo ▶
+Venda "0..1" -- "1..*" Documento : comprovada por ▶
+
+' ======================= Could (tag $could) =======================
+class Consumo $could $C_PROCESSO $novo(3)
+abstract class Processo $could $C_PROCESSO $novo(3) {
+  data
+}
+class Mistura $could $C_PROCESSO $novo(3)
+class "Transformação" as Transformacao $could $C_PROCESSO $novo(3) {
+  rendimento
+}
+
+Lote "1..*" -[norank]- "0..1" Processo : gerado por ▶
+Saida <|-- Consumo
+Consumo "1..*" -- "1" Processo : alimenta ▶
+Processo <|-- Mistura
+Processo <|-- Transformacao
+
+' ======================= Legenda e regras (mesmo tamanho nas três versões) =======================
+legend bottom right
+  <b>Categorias</b>
+  |<$C_ACESSO>     | Administração e acesso |
+  |<$C_CADASTRO>   | Cadastro e território |
+  |<$C_RASTRO>     | Rastreabilidade |
+  |<$C_VENDAS>     | Compras e vendas |
+  |<$C_DOCS>       | Documentos |
+  |<$C_PROCESSO>   | Misturas e transformações |
+  Associações lidas da esquerda para a direita.
+  Borda grossa: classe nova nesta versão.
+  Versão 1 = Must; 2 = + Should; 3 = + Could.
+endlegend
+
+note as RegrasConceitual
+  <b>Regras</b>
+  RN-02: lote de entrada tem ao menos uma propriedade de origem.
+  $m(2, "#FAFAFA", "RN-01: soma das saídas de um lote ≤ massa do lote.")
+  $m(2, "#FAFAFA", "RN-05: lotes de uma unidade respeitam capacidade e culturas aceitas.")
+  $m(2, "#FAFAFA", "RN-06: venda só conclui com documento fiscal anexado.")
+  $m(3, "#FAFAFA", "Mistura: vários lotes entram, um lote sai.")
+  $m(3, "#FAFAFA", "Transformação: um lote entra, um ou mais lotes saem.")
+  $m(3, "#FAFAFA", "Lote gerado por processo não tem propriedade de origem direta.")
+end note
+
+' ======================= Camadas ocultas nesta versão =======================
+!if ($NIVEL < 2)
+hide $should
+!endif
+!if ($NIVEL < 3)
+hide $could
+!endif

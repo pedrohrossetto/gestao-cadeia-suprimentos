@@ -1,0 +1,80 @@
+' Estilo comum aos diagramas de classes da v4 (incluído pelos arquivos-base .iuml).
+' Não é renderizado sozinho: a extensão .iuml fica fora de "plantuml -tpng *.puml".
+'
+' Antes de incluir este arquivo, o arquivo de versão define:
+'   !$NIVEL = 1 | 2 | 3   (1 = Must; 2 = Must + Should; 3 = Must + Should + Could)
+
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam nodesep 70
+skinparam ranksep 110
+skinparam class {
+  BorderColor #424242
+  ArrowColor #424242
+  ArrowFontSize 11
+  StereotypeFontSize 10
+}
+skinparam package {
+  BorderColor #9E9E9E
+  FontColor #616161
+}
+skinparam note {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+}
+hide circle
+hide empty members
+left to right direction
+
+' ---------- Cores por categoria (mesmas categorias dos requisitos) ----------
+!$C_ACESSO = "#E3F2FD"
+!$C_CADASTRO = "#E8F5E9"
+!$C_RASTRO = "#FFF8E1"
+!$C_VENDAS = "#FCE4EC"
+!$C_DOCS = "#EDE7F6"
+!$C_PROCESSO = "#FFE0B2"
+!$C_EVENTOS = "#ECEFF1"
+
+skinparam legend {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+}
+
+' ---------- Divulgação progressiva ----------
+' As três versões de um diagrama usam o MESMO layout (o da versão 3), para que as classes fiquem
+' na mesma posição e o PNG tenha o mesmo tamanho. O que é de camada superior continua no layout,
+' mas não aparece:
+' - classes: marcadas com a tag $should ou $could e ocultadas por "hide $tag" no fim do arquivo-base.
+'   O "hide" reserva o espaço da classe e oculta também as ligações dela.
+' - membros, valores de enum e linhas de nota: $m(camada, corDeFundo, "texto") escreve o texto na cor
+'   do fundo, para a caixa manter o tamanho.
+' Por isso o arquivo-base não usa !if para incluir ou excluir elementos.
+!function $m($n, $cor, $txt)
+!if ($n <= $NIVEL)
+!return $txt
+!else
+!return "<color:" + $cor + ">" + $txt + "</color>"
+!endif
+!endfunction
+
+' ---------- Destaque do que entrou nesta versão ----------
+' Na versão 2 e na 3, as classes novas ganham borda grossa.
+!function $novo($n)
+!if (($n == $NIVEL) && ($NIVEL > 1))
+!return "##[bold]black"
+!else
+!return ""
+!endif
+!endfunction
+
+!if ($NIVEL == 1)
+!$CAMADAS = "Must"
+!elseif ($NIVEL == 2)
+!$CAMADAS = "Must + Should"
+!else
+!$CAMADAS = "Must + Should + Could"
+!endif

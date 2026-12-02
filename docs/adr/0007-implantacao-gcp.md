@@ -3,6 +3,7 @@
 **Status:** Aceito
 **Data:** 25/11/2026
 **Decisores:** Pedro Henrique Carteli Rossetto
+**Aplicabilidade à v4:** Aplica-se. Cloud Run, Cloud SQL e Cloud Storage seguem válidos; tarefas agendadas e versões de documentos não são necessárias na v4.
 
 ## Contexto
 

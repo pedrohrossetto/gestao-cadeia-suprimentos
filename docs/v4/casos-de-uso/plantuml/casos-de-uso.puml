@@ -1,0 +1,60 @@
+' Diagrama de casos de uso da v4: UC01 Registrar lote de entrada, UC02 Vender lote, UC03 Cadastrar usuário da empresa.
+' Especificações: docs/v4/casos-de-uso/uc0{1,2,3}-*.md. Fonte: docs/v4/requisitos.md (v4.1).
+' Cor = categoria do requisito (mesmas cores dos diagramas de classes).
+' Gerar PNG: plantuml -tpng docs/v4/casos-de-uso/plantuml/*.puml
+
+@startuml casos-de-uso
+title Diagrama de Casos de Uso — v4
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam usecase {
+  BorderColor #424242
+  ArrowColor #424242
+}
+skinparam actor {
+  BorderColor #424242
+  BackgroundColor #FFFFFF
+}
+
+actor "Usuário" as usr
+actor "Administrador" as adm
+
+usr <|-- adm
+
+rectangle "Sistema de Gestão da Cadeia de Suprimentos" {
+  usecase "UC01\nRegistrar lote de entrada" as uc01 #FFF8E1
+  usecase "Selecionar propriedades\nde origem (RN-02)" as origem #E8F5E9
+  usecase "Armazenar lote em\nunidade (RN-05)" as armazenar #FFF8E1
+
+  usecase "UC02\nVender lote" as uc02 #FCE4EC
+  usecase "Verificar saldo\ndisponível (RN-01)" as saldo #FFF8E1
+  usecase "Anexar documento\nfiscal (RN-06)" as anexar #EDE7F6
+  usecase "Cadastrar comprador" as comprador #FCE4EC
+
+  usecase "UC03\nCadastrar usuário\nda empresa" as uc03 #E3F2FD
+}
+
+usr -- uc01
+usr -- uc02
+adm -- uc03
+
+uc01 ..> origem : <<include>>
+uc01 <.. armazenar : <<extend>>\n[unidade informada]
+
+uc02 ..> saldo : <<include>>
+uc02 ..> anexar : <<include>>
+uc02 <.. comprador : <<extend>>\n[comprador não cadastrado]
+
+legend bottom right
+  <b>Categorias</b>
+  |<#E3F2FD>     | Administração e acesso |
+  |<#E8F5E9>     | Cadastro e território |
+  |<#FFF8E1>     | Rastreabilidade |
+  |<#FCE4EC>     | Compras e vendas |
+  |<#EDE7F6>     | Documentos |
+  O Administrador herda os casos de uso do Usuário (RF-06.3).
+endlegend
+@enduml

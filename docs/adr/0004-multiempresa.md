@@ -3,6 +3,7 @@
 **Status:** Aceito
 **Data:** 25/11/2026
 **Decisores:** Pedro Henrique Carteli Rossetto
+**Aplicabilidade à v4:** Aplica-se. O isolamento por empresa continua exigido (RNF-02 da v4).
 
 ## Contexto
 

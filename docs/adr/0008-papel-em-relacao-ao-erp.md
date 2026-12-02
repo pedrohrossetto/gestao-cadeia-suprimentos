@@ -3,6 +3,7 @@
 **Status:** Aceito
 **Data:** 25/11/2026
 **Decisores:** Pedro Henrique Carteli Rossetto
+**Aplicabilidade à v4:** Não se aplica. Integração com ERP está fora do escopo da v4; o sistema opera de forma independente.
 
 ## Contexto
 

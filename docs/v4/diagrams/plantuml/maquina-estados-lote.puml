@@ -1,0 +1,107 @@
+' Diagrama de máquina de estados do Lote (v4).
+' Fonte: docs/v4/requisitos.md (v4.1) e classes-dominio.iuml. Os gatilhos são os tipos de EventoLote
+' (TipoEventoLote); cada transição acontece em Lote.aplicar(evento).
+' Misturas e transformações (Could) foram acrescentadas por decisão de projeto; na v4 escrita elas
+' estão no Apêndice D.
+' Cor = prioridade da transição ou do estado (legenda).
+' Gerar PNG: plantuml -tpng docs/v4/diagrams/plantuml/*.puml
+
+@startuml maquina-estados-lote
+title Diagrama de Máquina de Estados — Ciclo de Vida do Lote (v4)
+
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam ArrowFontSize 11
+skinparam state {
+  BorderColor #424242
+  ArrowColor #424242
+  BackgroundColor #FFF8E1
+}
+skinparam note {
+  BackgroundColor #FAFAFA
+  BorderColor #9E9E9E
+}
+
+!$MUST = "#FFF8E1"
+!$SHOULD = "#E3F2FD"
+!$COULD = "#FFE0B2"
+!$A_SHOULD = "#1565C0"
+!$A_COULD = "#E65100"
+
+' ---------- Gênese ----------
+state "Gênese" as Genese <<choice>>
+[*] --> Genese : criação (LoteFactory)
+Genese --> Ativo : [entrada de grãos com ao menos\numa propriedade de origem (RN-02)]\n/ LOTE_REGISTRADO; saldo := massa
+Genese -[$A_COULD]-> Ativo : <color:$A_COULD>[saída de mistura ou transformação]\n<color:$A_COULD>/ LOTE_GERADO_POR_PROCESSO; saldo := massa gerada
+
+' ---------- Lote ativo: duas regiões ortogonais ----------
+state Ativo $MUST {
+  state "Sem saída" as SemSaida $MUST
+  SemSaida : massa editável (RN-04)
+  state "Com saída parcial" as ComSaida $SHOULD
+  ComSaida : massa bloqueada (RN-04)
+
+  [*] --> SemSaida
+  SemSaida --> SemSaida : MASSA_CORRIGIDA\n/ saldo := nova massa
+  SemSaida -[$A_SHOULD]-> ComSaida : <color:$A_SHOULD>saída [massa < saldo]\n<color:$A_SHOULD>/ saldo := saldo − massa
+  ComSaida -[$A_SHOULD]-> ComSaida : <color:$A_SHOULD>saída [massa < saldo]\n<color:$A_SHOULD>/ saldo := saldo − massa
+  --
+  state "Sem unidade" as SemUnidade $SHOULD
+  state "Em unidade" as EmUnidade $SHOULD
+  SemUnidade : não ocupa capacidade
+  EmUnidade : ocupa a capacidade da unidade
+
+  [*] --> SemUnidade
+  SemUnidade -[$A_SHOULD]-> EmUnidade : <color:$A_SHOULD>LOTE_ARMAZENADO\n<color:$A_SHOULD>[cultura aceita e capacidade livre (RN-05)]
+  EmUnidade -[$A_SHOULD]-> EmUnidade : <color:$A_SHOULD>LOTE_ARMAZENADO [outra unidade]\n<color:$A_SHOULD>/ troca de unidade
+  EmUnidade -[$A_SHOULD]-> SemUnidade : <color:$A_SHOULD>LOTE_RETIRADO_DA_UNIDADE
+}
+
+' ---------- Encerramento ----------
+state "Baixado" as Baixado $SHOULD
+Baixado : saldo = 0
+Baixado : entry / libera a unidade (AtualizadorOcupacao)
+state "Consumido" as Consumido $COULD
+Consumido : saldo = 0, massa absorvida por mistura\nou transformação
+Consumido : entry / libera a unidade
+state "Inativo" as Inativo $MUST
+Inativo : fora de novos cadastros, mantido no histórico (RN-03)
+
+Ativo -[$A_SHOULD]-> Baixado : <color:$A_SHOULD>VENDA_REGISTRADA | BAIXA_REGISTRADA\n<color:$A_SHOULD>[massa = saldo] / saldo := 0
+Ativo -[$A_COULD]-> Consumido : <color:$A_COULD>LOTE_CONSUMIDO [massa = saldo]\n<color:$A_COULD>/ saldo := 0
+Ativo --> Inativo : LOTE_INATIVADO
+
+Baixado --> [*]
+Consumido --> [*]
+Inativo --> [*]
+
+note right of Ativo
+  <b>Regiões ortogonais</b>
+  Em cima: saldo e saídas (venda, baixa, consumo).
+  Embaixo: armazenagem.
+  As duas valem ao mesmo tempo.
+
+  <b>saída</b> = VENDA_REGISTRADA | BAIXA_REGISTRADA
+  (Should) | LOTE_CONSUMIDO (Could).
+
+  <b>RN-01</b>: um evento de saída com
+  massa > saldo é recusado por Lote.aplicar
+  e não muda o estado.
+end note
+
+note bottom of Consumido
+  <b>Mistura</b>: vários lotes recebem LOTE_CONSUMIDO
+  e o lote resultante nasce por LOTE_GERADO_POR_PROCESSO.
+  <b>Transformação</b>: um lote é consumido e
+  um ou mais lotes nascem.
+end note
+
+legend bottom right
+  <b>Prioridade</b>
+  |<$MUST>   | Must (preto) |
+  |<$SHOULD> | Should (<color:$A_SHOULD>azul</color>) |
+  |<$COULD>  | Could (<color:$A_COULD>laranja</color>) |
+  Gatilhos = TipoEventoLote; ação após "/".
+endlegend
+@enduml
