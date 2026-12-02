@@ -3,6 +3,7 @@
 **Status:** Aceito
 **Data:** 25/11/2026
 **Decisores:** Pedro Henrique Carteli Rossetto
+**Aplicabilidade à v4:** Não se aplica. Conformidade do lote está fora do escopo da v4 (Apêndice D de docs/v4/requisitos.md).
 
 ## Contexto
 

@@ -3,6 +3,7 @@
 **Status:** Aceito
 **Data:** 25/11/2026
 **Decisores:** Pedro Henrique Carteli Rossetto
+**Aplicabilidade à v4:** Não se aplica. Os eventos e a outbox serviam a reações de conformidade, passaporte e auditoria, todas fora do escopo da v4. Os eventos que restarem podem ser tratados de forma síncrona.
 
 ## Contexto
 

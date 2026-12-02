@@ -3,6 +3,7 @@
 **Status:** Aceito
 **Data:** 25/11/2026
 **Decisores:** Pedro Henrique Carteli Rossetto
+**Aplicabilidade à v4:** Aplica-se. Os módulos de conformidade e passaporte não existem na v4; o restante (monólito modular, MVC, SPA com API OpenAPI) segue válido.
 
 ## Contexto
 
