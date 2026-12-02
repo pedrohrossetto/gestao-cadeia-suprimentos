@@ -10,7 +10,7 @@ plantuml -tpng docs/v4/diagrams/plantuml/*.puml docs/v4/casos-de-uso/plantuml/*.
 
 Cada diagrama tem três versões de prioridade crescente. A versão 1 tem só Must; a 2 acrescenta Should; a 3 acrescenta Could. Nas versões 2 e 3, as classes novas têm borda grossa.
 
-As três versões de cada tipo funcionam como uma só imagem que se revela aos poucos: os PNGs têm a mesma resolução (conceitual 1938×1055; domínio 3349×2772), cada classe ocupa a mesma posição e tamanho em todas as versões, e a legenda e as notas ficam no mesmo lugar. Para isso, todas as versões usam o layout da versão 3:
+As três versões de cada tipo funcionam como uma só imagem que se revela aos poucos: os PNGs têm a mesma resolução (conceitual 1938×1055; domínio 2768×2914), cada classe ocupa a mesma posição e tamanho em todas as versões, e a legenda e as notas ficam no mesmo lugar. Para isso, todas as versões usam o layout da versão 3:
 
 - As classes Should e Could levam as tags `$should` e `$could`. A versão 1 oculta as duas tags e a versão 2 oculta só `$could`, com `hide $tag`. O `hide` reserva o espaço da classe e oculta também as ligações dela.
 - Os métodos, valores de enum e linhas de nota de camada superior são escritos com `$m(camada, cor, "texto")`. Nas versões em que ainda não valem, o texto sai na cor do fundo, para a caixa manter o tamanho.
@@ -27,7 +27,7 @@ As três versões de cada tipo funcionam como uma só imagem que se revela aos p
 - **Leitura:** toda associação é lida da esquerda para a direita. A classe à esquerda é o sujeito do verbo, e o rótulo termina em ▶.
 - **Cores:** uma cor por categoria dos requisitos (Administração e acesso, Cadastro e território, Rastreabilidade, Compras e vendas, Documentos), mais Misturas e transformações e Eventos.
 - **Conceitual:** só os conceitos do mini-mundo, com atributos essenciais e sem decisões de software.
-- **Domínio:** MVC (ADR-001), com os pacotes Controller (rotas da API), View (esquemas JSON/OpenAPI, que aparecem como tipo de retorno dos controllers) e Model (serviços e fábrica, entidades, eventos). `LoteFactory` cria todo lote. O estado do lote só muda por `Lote.aplicar(EventoLote)`, e o `PublicadorEventos` avisa os assinantes, como `AtualizadorOcupacao`. Repositórios SQL ficaram de fora, e o isolamento por empresa é feito por schema (ADR-004).
+- **Domínio:** MVC (ADR-001), com os pacotes Controller (rotas da API), View (esquemas JSON/OpenAPI, que aparecem como tipo de retorno dos controllers) e Model (fábrica, entidades, eventos). Não há camada de serviços: cada controller coordena a operação e as regras ficam nas entidades, como `Lote.aplicar` (RN-01, RN-04) e `UnidadeArmazenagem.comporta` (RN-05). `LoteFactory` cria todo lote. O estado do lote só muda por `Lote.aplicar(EventoLote)`, e o `PublicadorEventos` avisa os assinantes, como `AtualizadorOcupacao`. Repositórios SQL ficaram de fora, e o isolamento por empresa é feito por schema (ADR-004).
 
 ## Diagrama de casos de uso
 

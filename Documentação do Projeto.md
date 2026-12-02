@@ -166,7 +166,7 @@ Outras versões: [1 — Must](docs/v4/diagrams/plantuml/classes-conceitual-1-mus
 
 ### 4.2 Diagrama de classes de domínio
 
-Projeto em MVC (ADR-001), com os pacotes Controller (rotas da API), View (esquemas JSON/OpenAPI) e Model (serviços, fábrica, entidades e eventos). `LoteFactory` cria todo lote. O estado do lote só muda por `Lote.aplicar(EventoLote)`, e o `PublicadorEventos` avisa os assinantes, como `AtualizadorOcupacao`. O isolamento por empresa é feito por schema do banco (ADR-004), por isso não aparece como atributo das entidades.
+Projeto em MVC (ADR-001), com os pacotes Controller (rotas da API), View (esquemas JSON/OpenAPI) e Model (fábrica, entidades e eventos). Não há camada de serviços: cada controller coordena a operação e as regras de negócio ficam nas entidades, como `Lote.aplicar` (RN-01, RN-04) e `UnidadeArmazenagem.comporta` (RN-05). `LoteFactory` cria todo lote. O estado do lote só muda por `Lote.aplicar(EventoLote)`, e o `PublicadorEventos` avisa os assinantes, como `AtualizadorOcupacao`. O isolamento por empresa é feito por schema do banco (ADR-004), por isso não aparece como atributo das entidades.
 
 ![Diagrama de classes de domínio — v4 — Must + Should](docs/v4/diagrams/plantuml/classes-dominio-2-should.png)
 

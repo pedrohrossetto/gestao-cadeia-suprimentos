@@ -27,7 +27,7 @@ Diagrama de classes conceitual da v4 (Must + Should), feito em PlantUML ([fonte]
 
 ![Diagrama de classes conceitual da v4](docs/v4/diagrams/plantuml/classes-conceitual-2-should.png)
 
-Diagrama de classes de domínio da v4 (MVC, Must + Should), com controllers, views, serviços, entidades e eventos de lote ([fonte](docs/v4/diagrams/plantuml/classes-dominio.iuml)):
+Diagrama de classes de domínio da v4 (MVC, Must + Should), com controllers, views, fábrica, entidades e eventos de lote ([fonte](docs/v4/diagrams/plantuml/classes-dominio.iuml)):
 
 ![Diagrama de classes de domínio da v4](docs/v4/diagrams/plantuml/classes-dominio-2-should.png)
 

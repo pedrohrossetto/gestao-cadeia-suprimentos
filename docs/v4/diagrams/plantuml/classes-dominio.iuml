@@ -2,7 +2,8 @@
 ' Fonte: docs/v4/requisitos.md (v4.1) e ADR-001 (MVC no backend), ADR-004 (schema por empresa).
 ' Padrões:
 ' - MVC (ADR-001): Controller = rotas da API; View = esquemas JSON publicados em OpenAPI;
-'   Model = serviços, fábrica, entidades e eventos. O tipo View aparece no retorno dos métodos do controller.
+'   Model = fábrica, entidades e eventos. O tipo View aparece no retorno dos métodos do controller.
+'   Sem camada de serviços: o controller coordena a operação e as regras ficam nas entidades.
 ' - Factory: todo lote nasce em LoteFactory (entrada ou, na versão 3, saída de processo).
 ' - Orientação a eventos: o estado do lote só muda por Lote.aplicar(EventoLote); o PublicadorEventos
 '   avisa os assinantes depois da gravação. Ver maquina-estados-lote.puml.
@@ -16,7 +17,7 @@
 ' - Divulgação progressiva: as três versões têm o mesmo layout; ver _estilo.iuml.
 '   Classes Should e Could levam as tags $should e $could; membros de camada superior usam $m().
 ' - Isolamento por empresa via schema do banco (ADR-004): as entidades de negócio não referenciam Empresa.
-' - Repositórios SQL (ADR-001) omitidos: cada serviço persiste as entidades que gerencia.
+' - Repositórios SQL (ADR-001) omitidos: cada controller persiste as entidades que gerencia.
 
 !include _estilo.iuml
 
@@ -87,44 +88,9 @@ package "View (esquemas JSON / OpenAPI)" as PView {
 ' ============================ Model ============================
 package "Model" as PModel {
 
-  package "Serviços e fábrica" as PServ {
-    class AcessoService <<service>> $C_ACESSO {
-      +autenticar(email, senha) : Usuario
-      +cadastrarEmpresa(dados, administrador)
-      +salvarUsuario(dados)
-      +inativarUsuario(id)
-    }
-    class CadastroService <<service>> $C_CADASTRO {
-      +salvarFornecedor(dados)
-      +salvarPropriedade(fornecedorId, dados)
-      +inativar(id)
-    }
-    class LoteService <<service>> $C_RASTRO {
-      +registrarEntrada(dados) : Lote
-      +corrigirMassa(loteId, massaKg)
-      +inativar(loteId)
-      $m(2, $C_RASTRO, "+armazenar(loteId, unidadeId)")
-      $m(2, $C_RASTRO, "+registrarSaida(loteId, saida : Saida)")
-    }
-    class LoteFactory <<factory>> $C_RASTRO {
-      +criarEntrada(dados, origens) : Lote
-      $m(3, $C_RASTRO, "+criarDeProcesso(processo, cultura, massaKg) : Lote")
-    }
-    class ArmazenagemService <<service>> $should $C_RASTRO $novo(2) {
-      +salvarUnidade(dados)
-      +verificarCapacidade(unidade, lote)
-    }
-    class VendaService <<service>> $should $C_VENDAS $novo(2) {
-      +salvarComprador(dados)
-      +registrarVenda(loteId, compradorId, massaKg, documento) : Venda
-    }
-    class DocumentoService <<service>> $should $C_DOCS $novo(2) {
-      +anexar(entidade, arquivo, tipo, usuario) : Documento
-    }
-    class ProcessoService <<service>> $could $C_PROCESSO $novo(3) {
-      +misturar(entradas) : Lote
-      +transformar(entrada, saidas) : Lote[1..*]
-    }
+  class LoteFactory <<factory>> $C_RASTRO {
+    +criarEntrada(dados, origens) : Lote
+    $m(3, $C_RASTRO, "+criarDeProcesso(processo, cultura, massaKg) : Lote")
   }
 
   package "Entidades" as PEnt {
@@ -184,6 +150,7 @@ package "Model" as PModel {
       culturasAceitas
       /ocupacaoKg
       ativo
+      +comporta(lote) : booleano
     }
     abstract class Saida <<entity>> $should $C_RASTRO $novo(2) {
       data
@@ -245,36 +212,27 @@ package "Model" as PModel {
   }
 }
 
-' ============================ Controller ▶ Service ============================
-AcessoController ..> AcessoService : usa ▶
-CadastroController ..> CadastroService : usa ▶
-LoteController ..> LoteService : usa ▶
-ArmazenagemController ..> ArmazenagemService : usa ▶
-VendaController ..> VendaService : usa ▶
-DocumentoController ..> DocumentoService : usa ▶
-ProcessoController ..> ProcessoService : usa ▶
+' ============================ Controller ▶ Model ============================
+AcessoController ..> Usuario : gerencia ▶
+CadastroController ..> Fornecedor : gerencia ▶
+LoteController ..> LoteFactory : cria lote via ▶
+LoteController ..> Lote : aplica evento em ▶
+LoteController ..> PublicadorEventos : publica em ▶
+ArmazenagemController ..> UnidadeArmazenagem : gerencia ▶
+VendaController ..> Venda : cria ▶
+DocumentoController ..> Documento : cria ▶
+ProcessoController ..> Processo : cria ▶
 
 ' Mantém o pacote View ao lado dos controllers, sem desenhar uma dependência por View.
 LoteController -[hidden]- LoteView
 
-' ============================ Service ▶ Model ============================
-AcessoService ..> Empresa : gerencia ▶
-CadastroService ..> Fornecedor : gerencia ▶
-LoteService ..> LoteFactory : cria lote via ▶
-LoteService ..> Lote : aplica evento em ▶
-LoteService ..> PublicadorEventos : publica em ▶
+' ============================ Model ============================
 LoteFactory ..> Lote : <<create>> ▶
 Lote ..> EventoLote : aplica ▶
 EventoLote --> TipoEventoLote
 PublicadorEventos "1" --> "0..*" AssinanteEvento : notifica ▶
-ArmazenagemService ..> UnidadeArmazenagem : gerencia ▶
-VendaService ..> LoteService : registra saída via ▶
-VendaService ..> Venda : cria ▶
-DocumentoService ..> Documento : cria ▶
 AssinanteEvento <|.. AtualizadorOcupacao
 AtualizadorOcupacao ..> UnidadeArmazenagem : recalcula ocupação ▶
-ProcessoService ..> LoteService : registra consumo via ▶
-ProcessoService ..> Processo : cria ▶
 
 ' ============================ Entidades ============================
 Empresa "1" *-- "1..*" Usuario : emprega ▶
@@ -314,17 +272,17 @@ legend bottom right
   |<$C_EVENTOS>    | Eventos (infraestrutura) |
   Associações e dependências lidas da esquerda para a direita.
   MVC: pacotes Controller, View e Model.
-  No Model: «service», «factory», «entity» e «event».
+  No Model: «factory», «entity» e «event».
   Borda grossa: classe nova nesta versão.
   Versão 1 = Must; 2 = + Should; 3 = + Could.
 endlegend
 
 note as FluxoEventos
   <b>Estado do lote por eventos</b>
-  1. O serviço cria o EventoLote.
+  1. O controller cria o EventoLote.
   2. Lote.aplicar(evento) valida as regras e muda
      situacao e saldo (RN-01, RN-04).
-  3. O serviço grava lote e evento na mesma transação.
+  3. O controller grava lote e evento na mesma transação.
   4. PublicadorEventos avisa os assinantes.
   Ver maquina-estados-lote.puml.
 end note
@@ -335,9 +293,9 @@ note as RegrasDominio
   RN-03: registros vinculados são inativados (ativo = falso).
   RNF-04: massas em kg inteiros, sem arredondamento.
   $m(2, "#FAFAFA", "RN-01: Lote.aplicar recusa saída com massa > saldo.")
-  $m(2, "#FAFAFA", "RN-05: ArmazenagemService.verificarCapacidade")
+  $m(2, "#FAFAFA", "RN-05: UnidadeArmazenagem.comporta(lote)")
   $m(2, "#FAFAFA", "       (capacidade e cultura aceita).")
-  $m(2, "#FAFAFA", "RN-06: VendaService exige documento fiscal anexado.")
+  $m(2, "#FAFAFA", "RN-06: Venda exige documento fiscal (1..* Documento).")
   $m(2, "#FAFAFA", "Documento é anexado a exatamente uma entidade")
   $m(2, "#FAFAFA", "(fornecedor, propriedade, lote ou venda).")
 end note
