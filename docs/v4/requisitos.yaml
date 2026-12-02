@@ -1,0 +1,592 @@
+# Requisitos — fonte estruturada, versão 4.0 (2026-12-01). MVP de demonstração: apenas requisitos Demo da v3 sem conformidade socioambiental, priorizados por MoSCoW.
+projeto:
+  titulo: Documento de Especificação de Requisitos
+  disciplina: Análise e Projeto de Sistemas
+  sistema: Gestão de Cadeia de Suprimentos
+  cliente: '[a definir]'
+  responsavel: Pedro Henrique Carteli Rossetto
+  data: '2026-12-01'
+  versao: '4.0'
+prioridades:
+- nome: Must
+  descricao: 'Essencial: sem ele o MVP de demonstração não funciona.'
+- nome: Should
+  descricao: 'Importante: deve estar na demonstração, mas o MVP ainda funciona sem ele.'
+- nome: Could
+  descricao: 'Desejável: entra se houver tempo, sem prejuízo ao restante.'
+- nome: Won't
+  descricao: Fora do escopo da v4 (Apêndice D); não aparece nas tabelas de requisitos.
+convencoes:
+- Este documento apresenta e organiza o conjunto de requisitos do MVP de demonstração do sistema de gestão da cadeia de suprimentos
+  agrícola, servindo de referência para as etapas de projeto, desenvolvimento, testes e validação.
+- 'IDs com ponto (ex.: RF-02.1) são subitens de um requisito dividido para manter cada item atômico; uma referência a RF-02
+  vale para todos os RF-02.x.'
+- 'A prioridade segue o método MoSCoW: Must (essencial), Should (importante), Could (desejável) e Won''t (fora do escopo desta
+  versão). Um requisito nunca depende de outro de prioridade inferior. Must depende só de Must. Should depende de Must ou
+  Should.'
+- A v4 reúne apenas os requisitos do estágio Demo da v3 que não tratam de conformidade socioambiental, acrescidos do CRUD
+  de apoio (compradores, vendas, saldo e baixa de lotes, unidades de armazenagem). Os IDs foram renumerados; o Apêndice C
+  relaciona os IDs da v3 aos da v4 e o Apêndice D lista o que ficou fora.
+mini_mundo:
+  descricao:
+  - 'O sistema atua na cadeia de suprimentos agrícola de grãos: produtores rurais (fornecedores) entregam a produção de suas
+    propriedades a armazéns, tradings e indústrias. Essas empresas registram a produção em lotes, armazenam os lotes e vendem
+    os lotes a compradores.'
+  - Uma mesma instalação do sistema atende várias empresas clientes (armazéns, tradings e indústrias), com os dados de cada
+    empresa isolados dos dados das demais.
+  - Esta versão descreve o MVP de demonstração. O MVP oferece cadastro, consulta, edição e inativação (CRUD) das entidades
+    da cadeia e o acompanhamento do saldo dos lotes. Conformidade socioambiental, passaporte digital, misturas e transformações
+    e integração com ERP estão fora do escopo (Apêndice D).
+  atores:
+  - Administrador
+  - Usuário
+  atores_texto: 'Atores: perfil Administrador (todas as funcionalidades, inclusive a gestão de usuários da empresa), perfil
+    Usuário (todas as funcionalidades, exceto a gestão de usuários) e equipe técnica (cadastra as empresas clientes, RF-06.1).'
+  entidades:
+  - empresa
+  - usuário
+  - fornecedor
+  - propriedade
+  - lote
+  - unidade de armazenagem
+  - comprador
+  - venda
+  - documento
+  entidades_texto: 'Entidades principais: empresa, usuário, fornecedor, propriedade, lote, unidade de armazenagem, comprador,
+    venda e documento.'
+proposito: Permitir cadastrar e consultar fornecedores, propriedades, lotes, unidades de armazenagem, compradores e vendas
+  de uma ou mais empresas clientes, acompanhar o saldo e a origem de cada lote e anexar documentos, em um MVP para demonstração.
+  O sistema reúne o registro da cadeia em uma única base de dados consultável.
+glossario:
+- termo: Produtor / fornecedor
+  definicao: Pessoa física ou jurídica (CPF/CNPJ) que fornece grãos. No sistema, "fornecedor" é o cadastro do produtor.
+- termo: Propriedade
+  definicao: Imóvel rural de um fornecedor, com localização geográfica (ponto ou polígono).
+- termo: Cultura
+  definicao: 'Tipo de grão (ex.: soja, milho) produzido na propriedade e contido em um lote.'
+- termo: Lote
+  definicao: Quantidade de grãos de uma cultura, com massa em kg, vinda de uma ou mais propriedades de origem e registrada
+    pela empresa.
+- termo: Saldo disponível
+  definicao: 'Massa do lote, em kg, que ainda pode sair por venda ou baixa: a massa registrada menos as saídas (RF-02.2).'
+- termo: Baixa
+  definicao: Saída do saldo disponível de um lote quando o lote chega ao destino final (RF-02.3).
+- termo: Unidade de armazenagem
+  definicao: 'Local físico de uma empresa onde lotes ficam em estoque: um armazém e suas divisões (silos, células ou tanques),
+    com capacidade em kg e culturas aceitas (RF-02.4).'
+- termo: Comprador
+  definicao: Pessoa física ou jurídica (CPF/CNPJ) a quem a empresa vende lotes.
+- termo: Venda
+  definicao: Saída de massa de um lote para um comprador, com data, massa e documento fiscal (RF-03.2).
+- termo: Empresa
+  definicao: Cliente do sistema (armazém, trading ou indústria). Cada usuário pertence a uma única empresa, e os dados de
+    uma empresa não são visíveis às demais.
+- termo: Documento
+  definicao: Arquivo (PDF ou imagem) anexado a um fornecedor, propriedade, lote ou venda (RF-04.1).
+- termo: Usuário
+  definicao: Pessoa que acessa o sistema, vinculada a uma única empresa e a um perfil. Com inicial minúscula ("usuário"),
+    o termo designa qualquer pessoa que acessa o sistema; "Usuário" com inicial maiúscula é um dos dois perfis (RF-06.3).
+- termo: Perfil
+  definicao: 'Conjunto de permissões de um usuário. Há dois perfis: Administrador e Usuário (RF-06.3).'
+- termo: Inativação
+  definicao: Marcação de um registro (fornecedor, propriedade, lote, unidade de armazenagem, comprador ou usuário) como inativo.
+    O registro inativo deixa de aparecer em novos cadastros e permanece no histórico (RN-03).
+requisitos:
+- id: RF-01.1
+  tipo: funcional
+  grupo: RF-01
+  categoria: Cadastro e território
+  resumo: Cadastrar fornecedores
+  descricao: O sistema deve permitir cadastrar, consultar, editar e inativar fornecedores. Cada fornecedor tem nome, CPF/CNPJ
+    e contato.
+  prioridade: Must
+  depende_de:
+  - RF-06.4
+  requerido_por:
+  - RF-01.2
+  - RF-04.1
+  - RN-03
+- id: RF-01.2
+  tipo: funcional
+  grupo: RF-01
+  categoria: Cadastro e território
+  resumo: Cadastrar propriedades
+  descricao: O sistema deve permitir cadastrar, consultar, editar e inativar as propriedades de cada fornecedor. Cada fornecedor
+    tem uma ou mais propriedades. Cada propriedade tem nome, município/UF, área em hectares, cultura e localização geográfica
+    (ponto ou polígono).
+  prioridade: Must
+  depende_de:
+  - RF-01.1
+  requerido_por:
+  - RF-01.3
+  - RF-02.1
+  - RF-04.1
+  - RF-05.1
+- id: RF-01.3
+  tipo: funcional
+  grupo: RF-01
+  categoria: Cadastro e território
+  resumo: Exibir localização
+  descricao: O sistema deve exibir a localização cadastrada nas telas de detalhe de fornecedor e de propriedade.
+  prioridade: Should
+  depende_de:
+  - RF-01.2
+  requerido_por: []
+- id: RF-02.1
+  tipo: funcional
+  grupo: RF-02
+  categoria: Rastreabilidade
+  resumo: Cadastrar lotes de entrada
+  descricao: O sistema deve permitir cadastrar, consultar, editar e inativar lotes de entrada. Cada lote tem identificação,
+    massa em kg, cultura, data de entrada, uma ou mais propriedades de origem e parâmetros de qualidade configuráveis pelo
+    usuário.
+  prioridade: Must
+  depende_de:
+  - RF-01.2
+  requerido_por:
+  - RF-02.2
+  - RF-02.4
+  - RF-03.3
+  - RF-04.1
+  - RNF-04
+  - RN-02
+  - RN-04
+- id: RF-02.2
+  tipo: funcional
+  grupo: RF-02
+  categoria: Rastreabilidade
+  resumo: Manter saldo do lote
+  descricao: O sistema deve manter o saldo disponível de cada lote, recalculado a cada alteração de massa, saída ou baixa,
+    e exibir o saldo na consulta do lote.
+  prioridade: Must
+  depende_de:
+  - RF-02.1
+  requerido_por:
+  - RF-02.3
+  - RN-01
+  - RN-04
+- id: RF-02.3
+  tipo: funcional
+  grupo: RF-02
+  categoria: Rastreabilidade
+  resumo: Dar baixa em lote
+  descricao: O sistema deve permitir ao usuário dar baixa em um lote quando o lote chega ao destino final.
+  prioridade: Should
+  depende_de:
+  - RF-02.2
+  requerido_por:
+  - RF-03.2
+- id: RF-02.4
+  tipo: funcional
+  grupo: RF-02
+  categoria: Rastreabilidade
+  resumo: Cadastrar unidades de armazenagem
+  descricao: O sistema deve permitir cadastrar, consultar, editar e inativar as unidades de armazenagem da empresa (armazém
+    e seus silos, células ou tanques). Cada unidade tem capacidade em kg e culturas aceitas. O sistema deve permitir associar
+    lotes às unidades e exibir o saldo ocupado de cada unidade.
+  prioridade: Should
+  depende_de:
+  - RF-02.1
+  requerido_por:
+  - RN-05
+- id: RF-03.1
+  tipo: funcional
+  grupo: RF-03
+  categoria: Compras e vendas
+  resumo: Cadastrar compradores
+  descricao: O sistema deve permitir cadastrar, consultar, editar e inativar compradores. Cada comprador tem nome, CPF/CNPJ
+    e contato.
+  prioridade: Should
+  depende_de:
+  - RF-06.4
+  requerido_por:
+  - RF-03.2
+- id: RF-03.2
+  tipo: funcional
+  grupo: RF-03
+  categoria: Compras e vendas
+  resumo: Registrar venda de lote
+  descricao: O sistema deve permitir registrar a venda de um lote a um comprador, com data da venda, massa e documento fiscal,
+    e consultar as vendas registradas.
+  prioridade: Should
+  depende_de:
+  - RF-02.3
+  - RF-03.1
+  - RF-04.1
+  requerido_por:
+  - RN-06
+- id: RF-03.3
+  tipo: funcional
+  grupo: RF-03
+  categoria: Compras e vendas
+  resumo: Histórico de compras
+  descricao: 'O sistema deve exibir, no detalhe de cada fornecedor, o histórico de compras da empresa: os lotes que a empresa
+    recebeu do fornecedor, com data de entrada, cultura, massa e propriedade de origem.'
+  prioridade: Could
+  depende_de:
+  - RF-02.1
+  requerido_por: []
+- id: RF-04.1
+  tipo: funcional
+  grupo: RF-04
+  categoria: Documentos
+  resumo: Anexar documentos
+  descricao: O sistema deve permitir ao usuário anexar documentos (PDF ou imagem) a fornecedores, propriedades, lotes e vendas,
+    informando o tipo do documento. O sistema deve registrar a data e o usuário do envio.
+  prioridade: Should
+  depende_de:
+  - RF-01.1
+  - RF-01.2
+  - RF-02.1
+  requerido_por:
+  - RF-03.2
+  - RF-04.2
+  - RN-06
+- id: RF-04.2
+  tipo: funcional
+  grupo: RF-04
+  categoria: Documentos
+  resumo: Consultar e baixar documentos
+  descricao: O sistema deve permitir consultar, filtrar por tipo, entidade e período, e baixar os documentos anexados.
+  prioridade: Should
+  depende_de:
+  - RF-04.1
+  requerido_por: []
+- id: RF-05.1
+  tipo: funcional
+  grupo: RF-05
+  categoria: Visualização
+  resumo: Exibir mapa interativo
+  descricao: O sistema deve exibir fornecedores e propriedades em mapa interativo.
+  prioridade: Should
+  depende_de:
+  - RF-01.2
+  requerido_por: []
+- id: RF-06.1
+  tipo: funcional
+  grupo: RF-06
+  categoria: Administração e acesso
+  resumo: Cadastrar empresas clientes
+  descricao: O sistema deve permitir à equipe técnica cadastrar empresas clientes e o primeiro Administrador de cada uma.
+  prioridade: Must
+  depende_de: []
+  requerido_por:
+  - RF-06.2
+  - RNF-02
+- id: RF-06.2
+  tipo: funcional
+  grupo: RF-06
+  categoria: Administração e acesso
+  resumo: Gerenciar usuários
+  descricao: O sistema deve permitir ao Administrador cadastrar, editar e inativar os usuários da empresa do Administrador.
+    Cada usuário tem nome, e-mail e perfil.
+  prioridade: Must
+  depende_de:
+  - RF-06.1
+  requerido_por:
+  - RF-06.3
+  - RF-06.4
+- id: RF-06.3
+  tipo: funcional
+  grupo: RF-06
+  categoria: Administração e acesso
+  resumo: Perfis Administrador e Usuário
+  descricao: O sistema deve oferecer dois perfis. O perfil Administrador acessa todas as funcionalidades, inclusive a gestão
+    de usuários. O perfil Usuário acessa todas as funcionalidades, exceto a gestão de usuários.
+  prioridade: Must
+  depende_de:
+  - RF-06.2
+  requerido_por: []
+- id: RF-06.4
+  tipo: funcional
+  grupo: RF-06
+  categoria: Administração e acesso
+  resumo: Login e logout
+  descricao: O sistema deve exigir login com e-mail e senha para acesso a qualquer funcionalidade e deve permitir ao usuário
+    encerrar a sessão.
+  prioridade: Must
+  depende_de:
+  - RF-06.2
+  requerido_por:
+  - RF-01.1
+  - RF-03.1
+  - RNF-01
+  - RNF-02
+- id: RNF-01
+  tipo: nao_funcional
+  categoria: Segurança
+  descricao: O sistema deve armazenar senhas somente como hash com salt (bcrypt ou Argon2).
+  prioridade: Must
+  depende_de:
+  - RF-06.4
+  requerido_por: []
+- id: RNF-02
+  tipo: nao_funcional
+  categoria: Segurança
+  descricao: O sistema deve isolar os dados de cada empresa. Um usuário acessa somente os dados da empresa a que pertence.
+    O servidor determina a empresa a partir do usuário autenticado, inclusive em mapas e arquivos.
+  prioridade: Must
+  depende_de:
+  - RF-06.1
+  - RF-06.4
+  requerido_por: []
+- id: RNF-03
+  tipo: nao_funcional
+  categoria: Interoperabilidade
+  descricao: O sistema deve expor API REST documentada em OpenAPI, usada também pela interface web.
+  prioridade: Should
+  depende_de: []
+  requerido_por: []
+- id: RNF-04
+  tipo: nao_funcional
+  categoria: Integridade
+  descricao: O sistema deve armazenar massas em quilogramas inteiros, sem arredondar nos cálculos de saldo. A interface pode
+    exibir as massas em toneladas.
+  prioridade: Must
+  depende_de:
+  - RF-02.1
+  requerido_por: []
+- id: RNF-05
+  tipo: nao_funcional
+  categoria: Usabilidade
+  descricao: A interface deve estar em português do Brasil.
+  prioridade: Should
+  depende_de: []
+  requerido_por: []
+- id: RN-01
+  tipo: regra_de_negocio
+  descricao: Uma saída de lote (venda ou baixa) não pode ter massa maior que o saldo disponível do lote, para que a mesma
+    massa não seja contabilizada duas vezes.
+  prioridade: Must
+  depende_de:
+  - RF-02.2
+  requerido_por: []
+- id: RN-02
+  tipo: regra_de_negocio
+  descricao: Todo lote de entrada deve ter ao menos uma propriedade de origem.
+  prioridade: Must
+  depende_de:
+  - RF-02.1
+  requerido_por: []
+- id: RN-03
+  tipo: regra_de_negocio
+  descricao: O sistema deve inativar, em vez de excluir, um fornecedor, propriedade, lote, unidade de armazenagem, comprador
+    ou usuário vinculado a outro registro. O registro inativo permanece no histórico.
+  prioridade: Must
+  depende_de:
+  - RF-01.1
+  requerido_por: []
+- id: RN-04
+  tipo: regra_de_negocio
+  descricao: O sistema só permite editar a massa registrada de um lote enquanto o lote não tiver saída (venda ou baixa).
+  prioridade: Must
+  depende_de:
+  - RF-02.1
+  - RF-02.2
+  requerido_por: []
+- id: RN-05
+  tipo: regra_de_negocio
+  descricao: 'A massa dos lotes associados a uma unidade de armazenagem não pode exceder a capacidade da unidade [a confirmar:
+    a ocupação conta a massa registrada ou o saldo disponível dos lotes?]. O sistema só associa a uma unidade os lotes de
+    cultura aceita por ela.'
+  prioridade: Should
+  depende_de:
+  - RF-02.4
+  requerido_por: []
+- id: RN-06
+  tipo: regra_de_negocio
+  descricao: O sistema só conclui a venda de um lote com o documento fiscal anexado à venda.
+  prioridade: Should
+  depende_de:
+  - RF-03.2
+  - RF-04.1
+  requerido_por: []
+fora_do_escopo:
+- tema: Conformidade socioambiental
+  requisitos_v3:
+  - RF-01.4
+  - RF-03.1
+  - RF-03.2
+  - RF-04.1
+  - RF-04.2
+  - RF-06.1
+  - RF-06.2
+  - RF-07.1
+  - RF-07.2
+  - RF-07.3
+  - RF-07.4
+  - RF-07.5
+  - RF-08.1
+  - RF-08.2
+  - RF-08.3
+  - RN-05
+  - RN-06
+  - RN-07
+  - RN-08
+  - RN-10
+  - RN-14
+  - RN-16
+  - RN-17
+  - RN-18
+  - RN-19
+  - RN-22
+  - RNF-03
+  - RNF-12
+  - RNF-17
+  - RNF-20
+  - RNF-21
+  - RNF-22
+  motivo: 'Critérios, status por critério, CAR, perfil de validação, grupo econômico e dados de referência: tema retirado
+    do produto.'
+- tema: Satélite, painéis e filtros por conformidade
+  requisitos_v3:
+  - RF-09.1
+  - RF-09.2
+  - RF-10.2
+  - RF-10.3
+  - RF-11.1
+  - RF-11.2
+  - RF-11.3
+  - RNF-01
+  - RNF-02
+  - RNF-07.1
+  - RNF-07.2
+  motivo: Dependem de status de conformidade ou de fontes externas; filtros e busca do mapa ficam para depois do MVP.
+- tema: Rastreabilidade avançada e passaporte digital
+  requisitos_v3:
+  - RF-05.2
+  - RF-05.5
+  - RF-05.6
+  - RF-05.7
+  - RF-05.8
+  - RF-05.10
+  - RF-05.11
+  - RN-02
+  - RN-03
+  - RN-12
+  - RN-13
+  - RN-20
+  - RN-21
+  - RN-23
+  - RNF-11
+  motivo: Misturas, transformações, participação de origem, transferências, recebimento, passaporte encadeado por hash e regras
+    associadas.
+- tema: Integração com ERP
+  requisitos_v3:
+  - RF-15.1
+  - RF-15.2
+  - RF-15.3
+  - RN-24
+  - RN-25
+  - RNF-23
+  motivo: Sistema opera de forma independente na demonstração.
+- tema: Cadastros e documentos avançados
+  requisitos_v3:
+  - RF-01.5
+  - RF-02.1
+  - RF-02.2
+  - RF-12.3
+  - RF-13.4
+  - RF-13.5
+  - RN-09
+  - RN-11
+  motivo: Áreas, importação de geometrias, versões de documentos, históricos de vendas e exportação, alertas de sobreposição
+    e de produtividade.
+- tema: Acesso, auditoria e segurança avançados
+  requisitos_v3:
+  - RF-14.2
+  - RF-14.5
+  - RF-14.6
+  - RF-14.7
+  - RNF-09
+  - RNF-10.1
+  - RNF-10.2
+  motivo: Perfis específicos, redefinição de senha, 2FA e trilha de auditoria; o MVP usa dois perfis e login simples.
+- tema: Legal e requisitos de operação
+  requisitos_v3:
+  - RS-01
+  - RS-02
+  - RS-03
+  - RS-04
+  - RNF-04
+  - RNF-05
+  - RNF-06
+  - RNF-14
+  - RNF-15.1
+  - RNF-15.3
+  - RNF-16.1
+  - RNF-16.2
+  motivo: 'LGPD, residência de dados, escala, disponibilidade, backup, responsividade, compatibilidade de navegadores, logs
+    e métricas: tratados na evolução para produto.'
+mapeamento_v3:
+- v3: RF-01.1
+  v4: RF-01.1
+- v3: RF-01.2
+  v4: RF-01.2
+- v3: RF-01.3
+  v4: RF-01.3
+- v3: RF-05.1
+  v4: RF-02.1
+- v3: RF-05.3
+  v4: RF-02.2
+- v3: RF-05.4
+  v4: RF-02.3
+- v3: RF-05.9
+  v4: RF-02.4
+- v3: RF-13.1
+  v4: RF-03.1
+- v3: RF-13.2
+  v4: RF-03.2
+- v3: RF-13.3
+  v4: RF-03.3
+- v3: RF-12.1
+  v4: RF-04.1
+- v3: RF-12.2
+  v4: RF-04.2
+- v3: RF-10.1
+  v4: RF-05.1
+- v3: RF-14.8
+  v4: RF-06.1
+- v3: RF-14.1
+  v4: RF-06.2
+- v3: RF-14.3
+  v4: RF-06.3
+- v3: RF-14.4
+  v4: RF-06.4
+- v3: RNF-08
+  v4: RNF-01
+- v3: RNF-18
+  v4: RNF-02
+- v3: RNF-13
+  v4: RNF-03
+- v3: RNF-19
+  v4: RNF-04
+- v3: RNF-15.2
+  v4: RNF-05
+- v3: RN-01
+  v4: RN-01
+- v3: RN-04
+  v4: RN-02
+alteracoes_v3:
+- 'Escopo: a v4 contém os requisitos do estágio Demo da v3 que não tratam de conformidade socioambiental, mais o CRUD de apoio:
+  compradores, vendas, saldo e baixa de lotes, unidades de armazenagem e consulta de documentos.'
+- 'Prioridade: o MoSCoW (Must, Should, Could, Won''t) substitui os estágios Demo, Piloto e Pós-piloto.'
+- 'Renumeração: os grupos mudaram (RF-01 Cadastro e território, RF-02 Rastreabilidade, RF-03 Compras e vendas, RF-04 Documentos,
+  RF-05 Visualização, RF-06 Administração e acesso). A tabela de correspondência está abaixo.'
+- 'CRUD: RF-01.1, RF-01.2, RF-02.1, RF-02.4 e RF-03.1 passam a prever consulta, edição e inativação.'
+- 'Saldo: RF-02.2 não depende mais de misturas e transformações. RF-02.4 inclui a associação de lotes às unidades de armazenagem.
+  RF-03.2 inclui a consulta das vendas.'
+- 'Sem conformidade: RF-03.3 e RF-05.1 perdem o status de conformidade e os lotes em trânsito. RN-01 e RN-02 (antes RN-01
+  e RN-04 da v3) perdem as referências a misturas e ao bloqueio por conformidade.'
+- 'Prioridade alterada: RF-04.2 (consulta de documentos) passa de Piloto para Should.'
+- 'Novas regras: RN-03 (inativar em vez de excluir registros vinculados), RN-04 (massa do lote editável só sem saída), RN-05
+  (capacidade e cultura aceita na armazenagem) e RN-06 (venda exige documento fiscal).'
+- 'Removido o conceito de Produto e de tipo de processo (RF-05.11 da v3): a cultura é atributo do lote, da propriedade e da
+  unidade de armazenagem.'
+- 'Glossário: reduzido aos termos da v4, com os novos termos Cultura, Lote, Saldo disponível, Baixa, Comprador, Venda, Documento,
+  Usuário, Perfil e Inativação.'
+- 'Perfis: Administrador e Usuário (RF-06.3). Os perfis específicos da v3 saíram do escopo.'
+- 'Linguagem: revisão de ambiguidades (sujeito explícito, uma proposição por frase, termos únicos como "inativar" e "registro",
+  datas em ISO 8601).'
+- 'Diagramas: o Apêndice A (grafos de dependências) e os demais diagramas serão gerados em etapa posterior.'
+- 'ADRs: os ADR-002, 003, 005, 006 e 008 não se aplicam à v4; os ADR-001, 004 e 007 seguem válidos (ver docs/adr/README.md).'
