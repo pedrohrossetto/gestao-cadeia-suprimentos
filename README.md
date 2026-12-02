@@ -58,7 +58,7 @@ Os arquivos-fonte estão em [`docs/`](docs/), organizados por versão (ver [`doc
   - Definir e cortar escopo cedo é parte da análise: um requisito fora do escopo, registrado com o motivo, vale mais que um requisito mal especificado.
   - Requisitos bem escritos facilitam todo o resto: os casos de uso citam requisitos e regras em cada passo, e as classes e estados saem diretamente do glossário e das regras de negócio.
   - A diferença entre o modelo conceitual (o mini-mundo) e o modelo de domínio (as decisões de software, como MVC, fábrica e eventos).
-  - A máquina de estados revelou regras que os requisitos não deixavam claras, como o momento em que a massa do lote deixa de ser editável e quando a unidade de armazenagem é liberada.
+  - A máquina de estados revelou regras que os requisitos não deixavam claras, como o momento em que a massa do lote deixa de ser editável.
 
 ## Declaração de uso de IA
 

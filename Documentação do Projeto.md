@@ -174,13 +174,13 @@ Outras versões: [1 — Must](docs/v4/diagrams/plantuml/classes-dominio-1-must.p
 
 ### 4.3 Diagrama de máquina de estados do lote
 
-O lote nasce por registro de entrada (ou, na camada Could, como saída de mistura ou transformação) e fica **Ativo**, com duas regiões ortogonais: saldo (sem saída / com saída parcial) e armazenagem (sem unidade / em unidade). O lote termina **Baixado** (venda ou baixa da massa total), **Consumido** (massa total usada em mistura ou transformação) ou **Inativo**. Os gatilhos são os tipos de `EventoLote` do diagrama de domínio.
+O lote nasce **Ativo** ao ser registrado, com ao menos uma propriedade de origem (RN-02). Dentro de Ativo, ele começa **Sem saída**, com a massa editável, e passa a **Com saída parcial** na primeira venda ou baixa menor que o saldo; a partir daí a massa fica bloqueada (RN-04). O lote termina **Baixado** (venda ou baixa da massa total) ou **Consumido** (massa total usada em mistura ou transformação, camada Could). A inativação (RN-03) não aparece como estado. Cada transição corresponde a um tipo de `EventoLote` do diagrama de domínio. A unidade de armazenagem é tratada como atributo do lote, e não como estado.
 
 ![Diagrama de máquina de estados do lote](docs/v4/diagrams/plantuml/maquina-estados-lote.png)
 
 ### 4.4 Desvio em relação aos requisitos escritos
 
-Misturas e transformações estão no Apêndice D da v4 (Won't). Nos diagramas, elas entram como camada **Could** (classes `Processo`, `Mistura`, `Transformacao`, `Consumo` e os eventos `LOTE_CONSUMIDO` e `LOTE_GERADO_POR_PROCESSO`), para que a máquina de estados cubra o ciclo de vida completo do lote e a versão 3 dos diagramas tenha conteúdo próprio. Os requisitos ainda precisam ser atualizados para refletir essa decisão.
+Misturas e transformações estão no Apêndice D da v4 (Won't). Nos diagramas, elas entram como camada **Could** (classes `Processo`, `Mistura`, `Transformacao`, `Consumo` e os eventos `LOTE_CONSUMIDO` e `LOTE_GERADO_POR_PROCESSO`), para que a máquina de estados mostre o estado **Consumido** e a versão 3 dos diagramas tenha conteúdo próprio. Os requisitos ainda precisam ser atualizados para refletir essa decisão.
 
 ## 5. Decisões de arquitetura
 

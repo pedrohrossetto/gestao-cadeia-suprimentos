@@ -72,7 +72,7 @@ Registrar a entrada de um lote de grãos recebido de uma ou mais propriedades, p
 1. O lote está gravado na empresa do Usuário, com identificação, cultura, massa em kg inteiros, data de entrada, parâmetros de qualidade e uma ou mais propriedades de origem.
 2. O saldo disponível do lote é igual à massa registrada.
 3. O evento `LOTE_REGISTRADO` está gravado com o usuário e a data e hora; com A1, também o evento `LOTE_ARMAZENADO`.
-4. O lote está no estado **Ativo / Sem saída**; com A1, também **Em unidade** ([máquina de estados](../diagrams/plantuml/maquina-estados-lote.puml)).
+4. O lote está no estado **Ativo / Sem saída** ([máquina de estados](../diagrams/plantuml/maquina-estados-lote.puml)); com A1, o lote também está associado à unidade de armazenagem.
 
 **Falha**
 - Nada é gravado.

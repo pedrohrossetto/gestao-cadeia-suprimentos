@@ -41,11 +41,11 @@ As três versões de cada tipo funcionam como uma só imagem que se revela aos p
 
 ## Diagrama de máquina de estados
 
-[`plantuml/maquina-estados-lote.png`](plantuml/maquina-estados-lote.png): ciclo de vida do lote. O lote nasce por registro de entrada ou como saída de mistura ou transformação. Ele fica **Ativo**, com duas regiões ortogonais: saldo (sem saída / com saída parcial) e armazenagem (sem unidade / em unidade). O lote termina **Baixado** (venda ou baixa da massa total), **Consumido** (massa total usada em mistura ou transformação) ou **Inativo**. Os gatilhos são os tipos de `EventoLote` do diagrama de domínio. A cor indica a prioridade de cada estado e transição. Este diagrama usa linhas curvas, porque com linhas ortogonais os rótulos das transições ficavam ambíguos.
+[`plantuml/maquina-estados-lote.png`](plantuml/maquina-estados-lote.png): ciclo de vida do lote, em versão simplificada. O lote nasce **Ativo** ao ser registrado, com ao menos uma propriedade de origem (RN-02). Dentro de Ativo, ele começa **Sem saída**, com a massa editável, e passa a **Com saída parcial** na primeira venda ou baixa menor que o saldo; a partir daí a massa fica bloqueada (RN-04). O lote termina **Baixado** (venda ou baixa da massa total) ou **Consumido** (massa total usada em mistura ou transformação, camada Could). A inativação (RN-03) não aparece como estado. Cada transição corresponde a um tipo de `EventoLote` do diagrama de domínio. A unidade de armazenagem é tratada como atributo do lote, e não como estado. Este diagrama usa linhas curvas, porque com linhas ortogonais os rótulos das transições ficavam ambíguos.
 
 ## Desvio em relação à v4 escrita
 
-Misturas e transformações estão no Apêndice D da v4 (Won't). Nos diagramas, elas entram como camada **Could** (classes `Processo`, `Mistura`, `Transformacao`, `Consumo` e os eventos `LOTE_CONSUMIDO` e `LOTE_GERADO_POR_PROCESSO`). Assim a máquina de estados cobre misturas, e a versão 3 dos diagramas de classes tem conteúdo próprio: na v4 escrita, o único Could é o RF-03.3, uma consulta que não cria classe. Os requisitos precisam ser atualizados para refletir essa decisão.
+Misturas e transformações estão no Apêndice D da v4 (Won't). Nos diagramas, elas entram como camada **Could** (classes `Processo`, `Mistura`, `Transformacao`, `Consumo` e os eventos `LOTE_CONSUMIDO` e `LOTE_GERADO_POR_PROCESSO`). Assim a máquina de estados tem o estado Consumido, e a versão 3 dos diagramas de classes tem conteúdo próprio: na v4 escrita, o único Could é o RF-03.3, uma consulta que não cria classe. Os requisitos precisam ser atualizados para refletir essa decisão.
 
 ## Pontos em aberto encontrados
 
